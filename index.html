@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b0f">
+  <title>ORBITAL EVA — 近地轨道微重力漫游</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='27' fill='none' stroke='%23ed9d60' stroke-width='5'/%3E%3Cellipse cx='50' cy='50' rx='46' ry='14' fill='none' stroke='%23ed9d60' stroke-width='4' transform='rotate(-40 50 50)'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./src/ui/game-shell.css">
+  <link rel="stylesheet" href="./src/ui/flight-layout.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+  <main id="viewport" aria-label="实时轨道 EVA 三维场景"></main>
+  <div id="loading"><div class="loading-orbit"></div><strong>ORBITAL EVA</strong><span id="load-status">正在建立轨道环境</span></div>
+  <section id="opening-overlay" aria-label="电影开场" hidden>
+    <div class="opening-title"><span>400 KM ABOVE EARTH</span><strong>ORBITAL EVA</strong><p id="opening-caption">离地四百公里。</p></div>
+    <button id="skip-intro" title="跳过开场，直接驾驶 · Space / Esc">跳过开场 <kbd>Space</kbd></button>
+    <button id="opening-showcase" title="演示目录与算法观察 · F2">演示目录 <kbd>F2</kbd></button>
+    <div class="opening-progress-track"><div id="opening-progress"></div></div>
+  </section>
+  <section id="title-screen" aria-label="游戏标题页" hidden>
+    <div class="title-content"><span class="title-eyebrow">400 KM ABOVE EARTH</span><h1>失重之间<span>ORBITAL EVA</span></h1><p>离地四百公里。<br>从空间站出发，完成属于你的舱外任务。</p><button id="start-game">开始游戏 <span>→</span></button><small>实时渲染 · 近地轨道 EVA</small></div>
+  </section>
+  <header class="overlay topbar">
+    <a class="brand" href="./" aria-label="Orbital EVA 首页"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="11"/><ellipse cx="22" cy="22" rx="22" ry="7" transform="rotate(-40 22 22)"/></svg><span>ORBITAL <b>EVA</b></span></a>
+    <div class="mission-label"><span class="live-dot"></span>LIVE SIMULATION <span class="separator">/</span> LOW EARTH ORBIT</div>
+    <nav><button id="explore-button" title="脱离系绳、解除暂停，按自身方向自由飞行 · U">自由探索 U</button><button id="pilot-button" title="切换头盔 / 跟拍，保持当前时间状态 · V">头盔视角 V</button><button id="help-button" aria-label="操作说明">操作指南 <kbd>H</kbd></button><button id="showcase-button" aria-expanded="false" aria-controls="showcase">演示 / 算法 <kbd>F2</kbd></button><button id="lab-button" aria-expanded="false">实验室 <span class="slider-icon">☷</span></button><button id="clean-button" title="隐藏界面 · Tab">纯净视图 <kbd>⇥</kbd></button></nav>
+  </header>
+  <section class="overlay mission-title">
+    <div class="eyebrow">EXTRAVEHICULAR ACTIVITY <span>— 001</span></div>
+    <h1>失重之间<span>BEYOND THE BLUE.</span></h1>
+    <p>离地四百公里，与寂静同行。</p>
+    <div class="mission-rule"></div>
+    <div class="small-note">NEAR-EARTH EXPLORATION<br>实时渲染 · 微重力漫游</div>
+  </section>
+  <div class="overlay scene-tag"><span class="cross">+</span><span id="asset-label">NASA / ISS + EMU<br><small>国际空间站 / 官方离线模型</small></span></div>
+  <div id="helmet" aria-hidden="true"><div class="helmet-upper">EVA / HELMET CAM <span id="helmet-tether">TETHER ATTACHED</span></div><div class="reticle">＋</div><div class="helmet-lower">INERTIAL FRAME <span id="helmet-speed">0.00 m/s</span></div></div>
+  <div id="flight-guide" class="overlay" hidden><div><b id="flight-status">系绳连接中</b><span id="station-range">距挂点 — m</span><span id="flight-basis">自身坐标 · 84 N</span></div><small>W 后喷前进 · A/D 自身左右 · R/F 升降 · 右键转向 / 左键观察 · U 自由探索</small></div>
+  <div id="explore-controls" class="overlay" hidden role="group" aria-label="自由探索控制">
+    <div class="explore-heading"><strong>自由探索</strong><span id="explore-altitude">高度 400 km</span></div>
+    <label>巡航速度 <select id="explore-speed" aria-label="探索速度"><option value="0">5 m/s</option><option value="1">25 m/s</option><option value="2">100 m/s</option><option value="3">500 m/s</option><option value="4">2.5 km/s</option><option value="5" selected>10 km/s</option><option value="6">50 km/s</option><option value="7">150 km/s</option></select></label>
+    <button id="altitude-hold" aria-pressed="false" title="锁定当前高度，保留自由转向 · T">保持高度 T</button>
+    <details id="explore-settings"><summary>航行设置 <span aria-hidden="true">⌄</span></summary><div class="explore-settings-content">
+      <label class="start-height"><span>起始高度</span><span class="height-entry"><input id="explore-start-altitude" data-start-altitude required type="number" min="120" max="20000" step="any" value="400" aria-label="自由探索起始高度，单位千米"> km <button data-apply-start-altitude="explore-start-altitude">应用</button></span></label>
+      <div class="explore-destinations"><button id="explore-orbit">环地球 O</button><button id="explore-panorama">地球全景</button><button id="explore-home">返回空间站 Home</button></div>
+    </div></details>
+    <small id="explore-help" hidden></small>
+  </div>
+  <div id="director-dock" class="overlay director-dock" role="group" aria-label="灾难导演控制">
+    <button id="storm-button"><kbd>K</kbd> 碎片风暴</button><span class="dock-rule"></span>
+    <button id="normal-button" title="恢复正常时间流速">恢复 1×</button><button id="bullet-button"><kbd>B</kbd> 子弹时间</button><button id="director-pause">暂停</button><button id="rewind-button" title="回溯最近的物理历史 · J">↶ 回溯 <kbd>J</kbd></button><button id="scene-reset" title="重置场景 · X">↺ 复原</button><button id="audio-button" aria-pressed="false" aria-label="开启声音" title="开启声音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="sound-waves" d="M16 8c2 2 2 6 0 8m3-11c4 4 4 10 0 14"/><path class="sound-muted" d="m17 9 5 6m0-6-5 6"/></svg></button><span id="time-state">1.00×</span>
+  </div>
+  <div id="event-hud" hidden><span class="event-dot"></span><span id="event-message">碰撞预警 / DEBRIS APPROACH</span><b id="event-age">0.00 s</b><progress id="event-progress" max="12" value="0" aria-label="风暴事件进度"></progress></div>
+  <section id="mission-panel" aria-label="EVA 任务" hidden>
+    <span id="mission-step">01 / RESTORE</span><h2 id="mission-objective">更换外部电源模块</h2><p id="mission-detail">N 朝向目标 · W 推进，空格制动</p>
+    <progress id="mission-meter" max="1" value="0" aria-label="任务交互进度"></progress>
+    <div id="module-progress" aria-label="电源模块完成状态"><span>01</span><span>02</span><span>03</span><span>04</span></div>
+    <button id="mission-guide" class="mission-primary" aria-pressed="false">辅助靠近维修面板 ↵</button><p id="mission-easy-hint">靠近场景中的维修板，按 E 或点击面板逐块操作。</p>
+    <div><button id="mission-aim">朝向目标 <kbd>N</kbd></button><button id="mission-interact">按住 C 更换模块</button><button id="mission-restart" hidden>再次出舱 <kbd>M</kbd></button></div>
+  </section>
+  <div id="mission-target" hidden aria-label="场景交互目标"><span class="target-diamond" aria-hidden="true"></span><span id="mission-target-label">电源组件</span><button id="scene-interact" hidden><kbd>E</kbd> 更换模块</button></div>
+  <aside id="showcase" class="panel" aria-label="演示目录与算法观察" hidden>
+    <div class="panel-heading"><div><span class="eyebrow">LIVE DEMO / ALGORITHMS</span><h2>演示与算法观察</h2></div><button id="close-showcase" class="icon-button" aria-label="关闭演示目录">×</button></div>
+    <p class="panel-note">约 5–8 分钟。选择章节直达现场；每个场景都可继续操作。</p>
+    <nav id="showcase-chapters" aria-label="演示章节"></nav>
+    <div class="observer-settings"><h3>算法观察</h3>
+      <label class="field">观察内容<select id="observation-mode"><option value="off">电影画面</option><option value="density">云密度积分 · Ray Marching</option><option value="transmittance">云透射率 · Beer–Lambert</option><option value="ik">肩肘腕骨架 · 双骨 IK</option><option value="tension">安全绳张力 · XPBD</option></select></label>
+      <p id="observation-description" class="panel-note"></p>
+      <button id="observation-focus" class="wide" disabled>定位观察对象</button>
+      <label class="range-field"><span>云层积分步数 <output id="observation-steps-out">24</output></span><input id="observation-steps" type="range" min="8" max="64" step="4" value="24"></label>
+      <div class="button-row"><button id="observation-pause">暂停 / 继续</button><button id="observation-off">恢复电影画面</button></div>
+    </div>
+  </aside>
+  <section id="demo-strip" aria-label="当前演示章节" hidden><div><strong id="demo-title"></strong><button id="demo-exit" aria-label="结束演示编排">×</button></div><p id="demo-hint"></p><nav><button id="demo-prev">上一节</button><button id="demo-menu">目录 F2</button><button id="demo-pause">暂停</button><button id="demo-next">下一节 →</button></nav></section>
+  <section id="observation-hud" aria-label="算法观察图例" hidden><span id="observation-title"></span><p id="observation-legend"></p><output id="observation-readout"></output><button id="observation-hud-off" aria-label="关闭算法观察">×</button></section>
+  <aside id="lab" class="panel" hidden>
+    <div class="panel-heading"><div><span class="eyebrow">RENDER LAB</span><h2>渲染实验室</h2></div><button id="close-lab" class="icon-button" aria-label="关闭渲染实验室">×</button></div>
+    <div class="tabs"><button class="active" data-tab="render">图形学</button><button data-tab="flight">飞行</button><button data-tab="data">数据接口</button></div>
+    <div data-pane="render">
+      <label class="field">离线模型<select id="model-mode"><option value="nasa">NASA ISS + EMU</option><option value="procedural">程序化模型 · 回退演示</option></select></label>
+      <label class="field">场景预设<select id="scene-preset"><option value="intro">电影开场 · 扶手俯瞰地球</option><option value="day">日间漫游</option><option value="sunrise">地球边缘日出</option><option value="night">极地夜航 · 极光与头灯</option><option value="portrait">镀金面罩 · 反射特写</option><option value="storm">灾难演示 · 碎片风暴</option><option value="impact">撞击瞬间 · 暂停分镜</option><option value="bullet">子弹时间 · 残骸分镜</option><option value="drift">失联系绳 · 自由驾驶</option></select></label>
+      <label class="switch-field"><span>电影 / 导演 · 自动环绕</span><input id="director-orbit" type="checkbox" checked></label>
+      <button id="replay-opening" class="wide">重播电影开场 · I</button>
+      <button id="mission-button" class="wide">重新开始 EVA 维修任务 · M</button>
+      <label class="switch-field"><span>撞击后系绳脱离 · 自由漂流</span><input id="storm-release" type="checkbox" checked></label>
+      <label class="field">质量预设<select id="quality"><option value="low">流畅 · 12 步</option><option value="balanced" selected>均衡 · 24 步</option><option value="high">精细 · 48 步</option></select></label>
+      <label class="range-field"><span>体积云采样 <output id="steps-out">24</output></span><input id="cloud-steps" type="range" min="8" max="64" step="4" value="24"></label>
+      <label class="range-field"><span>云层覆盖 <output id="coverage-out">0.52</output></span><input id="coverage" type="range" min="0.15" max="0.8" step="0.01" value="0.52"></label>
+      <label class="field">云系结构<select id="weather-model"><option value="1" selected>天气系统 · 云带 / 气旋 / 晴空</option><option value="0">原始均匀 FBM · 对照</option></select></label>
+      <label class="range-field"><span>太阳仰角 <output id="sun-out">12°</output></span><input id="sun-angle" type="range" min="-35" max="70" value="12"></label>
+      <label class="range-field"><span>观测纬度 <output id="latitude-out">34° N</output></span><input id="latitude" type="range" min="0" max="82" value="34"></label>
+      <label class="range-field"><span>曝光 <output id="exposure-out">1.15</output></span><input id="exposure" type="range" min="0.4" max="2" step="0.05" value="1.15"></label>
+      <label class="switch-field"><span>Rayleigh / Mie 大气</span><input id="atmosphere" type="checkbox" checked></label>
+      <label class="switch-field"><span>3D Ray Marching 云</span><input id="clouds" type="checkbox" checked></label>
+      <label class="switch-field"><span>云层逐像素步进抖动</span><input id="jitter" type="checkbox" checked></label>
+      <label class="switch-field"><span>3D 极光 · 高纬夜半球</span><input id="aurora" type="checkbox"></label>
+      <label class="field compact-field">头盔双侧 LED<select id="headlights"><option value="auto">自动 · 夜间亮起</option><option value="on">始终开启</option><option value="off">关闭</option></select></label>
+      <label class="field compact-field">红 / 绿航行频闪灯<select id="navigation"><option value="auto">自动 · 夜间亮起</option><option value="on">始终开启</option><option value="off">关闭</option></select></label>
+      <label class="switch-field"><span>HDR Bloom / 镜头光晕</span><input id="bloom" type="checkbox" checked></label>
+      <label class="switch-field"><span>动态面罩环境反射</span><input id="reflection" type="checkbox" checked></label>
+      <label class="switch-field"><span>GPU 轨道碎片流</span><input id="debris" type="checkbox"></label>
+      <div class="readout"><span>LOG DEPTH</span><b>ON</b><span>FRAME TIME</span><b id="frame-ms">—</b><span>DRAW CALLS</span><b id="draw-calls">—</b><span>CUBEMAP</span><b id="cube-status">128² · 4 Hz</b><span>EARTHSHINE</span><b id="earthshine-power">—</b></div>
+      <label class="field">基准场景<select id="benchmark-scenario"><option value="current">当前场景 · 冻结对照</option><option value="storm">风暴爆发峰值 · 冻结对照</option><option value="storm-live">碎片风暴 · 1× 实时物理</option><option value="bullet">子弹时间爆发期 · 实时物理</option></select></label>
+      <div class="button-row"><button id="benchmark">记录画质 / 帧率对照</button><button id="export-benchmark" disabled>导出</button></div><p id="benchmark-status" class="panel-note">固定视角与分辨率，子弹时间档继续推进物理与全部粒子。</p>
+    </div>
+    <div data-pane="flight" hidden>
+      <label class="field">驾驶方式<select id="driving-mode"><option value="assist" selected>轻松驾驶 · 松手减速（默认）</option><option value="expert">惯性驾驶 · 手动制动</option></select></label>
+      <label class="field">操控坐标<select id="control-mode"><option value="body" selected>宇航员自身坐标（默认）</option><option value="view">视角辅助 · 按画面方向移动</option></select></label>
+      <label class="switch-field"><span>姿态稳定 · 松手停止旋转</span><input id="attitude-assist" type="checkbox" checked></label>
+      <label class="field">自由探索起始高度（km）<input id="lab-start-altitude" data-start-altitude required type="number" min="120" max="20000" step="any" value="400" aria-label="设置自由探索起始高度"></label><button class="wide" data-apply-start-altitude="lab-start-altitude">从所选高度开始自由探索</button>
+      <label class="field">操控灵敏度<select id="flight-profile"><option value="agile">敏捷 · 84 N（默认）</option><option value="cruise">巡航 · 48 N</option><option value="precision">精细 · 18 N</option></select></label>
+      <label class="range-field"><span>平移推力 <output id="thrust-out">84 N</output></span><input id="thrust" type="range" min="5" max="150" value="84"></label>
+      <label class="range-field"><span>安全绳长度 <output id="rope-out">18 m</output></span><input id="rope-length" type="range" min="10" max="30" value="18"></label>
+      <label class="switch-field"><span>XPBD 安全绳约束</span><input id="tether" type="checkbox" checked></label>
+      <button id="release-tether" class="wide">脱离系绳并漂流 · G</button>
+      <div class="readout"><span>INTEGRATION</span><b>120 Hz</b><span>BODY MASS</span><b>120 kg</b><span>ROPE SOLVER</span><b>XPBD · 32</b></div>
+      <p class="panel-note">松开推进键后保持惯性。空格施加制动推力；Q / E 滚转，方向键俯仰与偏航。</p><button id="reset-flight" class="wide">重置宇航员位置</button>
+    </div>
+    <div data-pane="data" hidden><div class="data-icon">◎</div><h3>从渲染，到轨道数据。</h3><p class="panel-note">外部数据通过 OrbitalDataProvider 注入。此处展示本地合成记录及三维标记，供后续连接 TLE 传播器与风险分析面板。</p><label class="switch-field"><span>显示示例轨道标记</span><input id="data-enabled" type="checkbox"></label><div id="data-list"></div><p class="panel-note">示例为合成数据，坐标为 EVA 局部米制，+Y 向上。</p></div>
+    <div class="panel-footer">WEBGL 2 <span>THREE.JS + CUSTOM GLSL</span></div>
+  </aside>
+  <section id="help" class="help panel" hidden><div class="panel-heading"><div><span class="eyebrow">FLIGHT MANUAL</span><h2>在轨操作指南</h2></div><button id="close-help" class="icon-button" aria-label="关闭操作指南">×</button></div><p>默认轻松驾驶：WASD 移动、拖动转向，松手自动减速。靠近四个金色模块的维修面板，按 E 或直接点击操作，每次更换一个模块。气闸旁按 E 锁定；Enter 只辅助接近。实验室可切换原惯性驾驶。</p><dl><dt>WASD · R/F</dt><dd>自身前后左右 · 升降</dd><dt>鼠标拖动</dt><dd>头盔转向 / 跟拍观察</dd><dt>E / 点击面板</dt><dd>逐块维修 · 气闸锁定</dd><dt>Enter / 任务按钮</dt><dd>辅助接近目标</dd><dt>Space</dt><dd>急停并接管</dd><dt>V · U</dt><dd>切换视角 · 自由探索</dd><dt>F2</dt><dd>演示目录 / 算法观察</dd></dl><details id="advanced-manual"><summary>惯性飞行与高级演示按键</summary><dl><dt>M / N / C</dt><dd>重开任务 / 朝向目标 / 按住交互</dd><dt>U / O / Home</dt><dd>自由探索 / 环地球 / 返回站边</dd><dt>T</dt><dd>保持高度；R/F 主动升降后锁定</dd><dt>I / Space / Esc</dt><dd>重播开场 / 跳过开场</dd><dt>V / G</dt><dd>驾驶视角切换 / 脱离并漂流</dd><dt>W / S</dt><dd>后喷前进 / 前喷后退</dd><dt>A / D · R / F</dt><dd>自身左右 · 自身升降</dd><dt>↑ ↓ / ← → · Q / E</dt><dd>俯仰、偏航 · 滚转</dd><dt>Space / Shift</dt><dd>制动 / 增强推力</dd><dt>头盔拖动 / 右键拖动</dt><dd>转动宇航员朝向</dd><dt>第三人称左键拖动</dt><dd>环绕观察，推进方向保持</dd><dt>滚轮 / + / −</dt><dd>探索变速（EVA 滚轮调距离）</dd><dt>1 / 2 / 3 / 4 / 5</dt><dd>电影 / 跟拍 / 头盔 / 特写 / 导演</dd><dt>K / B / J / X</dt><dd>风暴 / 慢动作 / 倒流 / 复原</dd><dt>L · Tab / H / P</dt><dd>头灯 · 纯净 / 帮助 / 暂停</dd></dl></details><p class="panel-note">EVA：松手保持惯性，受燃料与系绳约束；风暴后约 6.1 秒脱离。自由探索：5 m/s–150 km/s 八档，Shift 五倍，松手辅助减速；可环游地球、拉远全景，Home 即时回站，X 复原完整 EVA。</p><button id="begin-flight" class="wide accent">开始驾驶 · 恢复 1×</button></section>
+  <div class="overlay bottom-ui">
+    <section class="telemetry"><div><span>ALTITUDE / 轨道高度</span><strong id="altitude">400.0 <small>km</small></strong></div><div><span>REL. VELOCITY / 相对速度</span><strong id="velocity">0.00 <small>m/s</small></strong></div><div><span>TETHER / 安全绳</span><strong id="tension">SLACK <small>松弛</small></strong></div><div class="fps-cell"><span>RENDER / 实时渲染</span><strong id="fps">— <small>FPS</small></strong></div></section>
+    <footer><div class="camera-modes" role="group" aria-label="相机视角"><button class="active" data-camera="cinematic"><kbd>1</kbd> 电影运镜</button><button data-camera="follow"><kbd>2</kbd> 第三人称</button><button data-camera="helmet"><kbd>3</kbd> 头盔视角</button><button data-camera="closeup"><kbd>4</kbd> 头盔特写</button><button data-camera="director"><kbd>5</kbd> 导演环绕</button></div><span class="footer-hint">WASD 移动 <span>·</span> R/F 升降 <span>·</span> E 交互 <span>·</span> 空格制动</span><div class="mission-clock"><button id="pause-button" aria-label="暂停模拟">Ⅱ</button><span id="clock">T+ 00:00:00</span></div></footer>
+  </div>
+  <section id="clean-controls" aria-label="纯净模式控制" hidden>
+    <div id="clean-toolbar" role="group" aria-label="视角和飞行模式" inert>
+      <button data-clean-camera="cinematic"><kbd>1</kbd> 电影</button><button data-clean-camera="follow"><kbd>2</kbd> 跟拍</button><button data-clean-camera="helmet"><kbd>3</kbd> 头盔</button><button data-clean-camera="closeup"><kbd>4</kbd> 特写</button><button data-clean-camera="director"><kbd>5</kbd> 导演</button>
+      <span class="clean-rule"></span><button id="clean-explore">自由探索</button>
+      <button id="clean-mission" title="重新开始 EVA 维修任务 · M">维修任务 M</button>
+      <button id="clean-showcase">演示 / 算法 F2</button>
+      <span id="clean-basic-keys"><kbd>WASD</kbd> 移动 <kbd>R ↑</kbd><kbd>F ↓</kbd> 升降 <kbd>E</kbd> 交互</span>
+      <button id="clean-driving-mode" aria-pressed="true">轻松驾驶已开</button>
+      <span id="clean-speed-controls" hidden><button id="clean-slower" aria-label="降低探索速度">−</button><output id="clean-speed">10 km/s</output><button id="clean-faster" aria-label="提高探索速度">+</button></span>
+      <button id="clean-altitude-hold" aria-pressed="false" disabled>保持高度 T</button><button id="clean-home" title="返回空间站 · Home">回站</button><button id="clean-pause">暂停</button><button id="clean-storm" title="碎片风暴 · K">风暴</button><button id="clean-bullet" title="子弹时间 · B">慢动作</button>
+      <label class="start-height">起始 <input id="clean-start-altitude" data-start-altitude required type="number" min="120" max="20000" step="any" value="400" aria-label="纯净模式起始高度，单位千米"> km <button data-apply-start-altitude="clean-start-altitude">应用</button></label>
+    </div>
+    <div class="clean-handle"><button id="clean-reveal" aria-controls="clean-toolbar" aria-expanded="false">视角 / 模式 <span>⌃</span></button><span class="clean-rule"></span><button id="clean-exit">退出纯净 <kbd>Tab</kbd></button></div>
+  </section>
+  <div id="toast" role="status"></div>
+  <div id="fatal" hidden><h2>场景暂时无法启动</h2><p id="fatal-message"></p><button onclick="location.reload()">重新载入</button></div>
+  <script src="./src/bootstrap.js"></script>
+</body></html>
+
+
+
+
+
+

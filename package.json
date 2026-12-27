@@ -1,0 +1,11 @@
+{
+  "name": "orbital-eva", "version": "1.0.0", "private": true,
+  "type": "module",
+  "description": "Offline WebGL2 orbital EVA graphics laboratory",
+  "scripts": { "dev": "node scripts/serve.mjs", "start": "node scripts/serve.mjs", "build": "node scripts/build.mjs", "test": "node --test scripts/physics.test.mjs scripts/startup.test.mjs scripts/visual-physics.test.mjs scripts/nasa.test.mjs scripts/director.test.mjs scripts/flight-control.test.mjs scripts/explorer.test.mjs scripts/shadows.test.mjs scripts/camera.test.mjs scripts/altitude-hold.test.mjs scripts/opening.test.mjs scripts/stable-flight.test.mjs scripts/mission-weather.test.mjs scripts/arms.test.mjs scripts/showcase.test.mjs scripts/flight-assist.test.mjs scripts/world-interaction.test.mjs scripts/cloud-noise.test.mjs", "check:offline":"node scripts/check-offline.mjs" },
+  "engines": { "node": ">=18" }
+}
+
+
+
+

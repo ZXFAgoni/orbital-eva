@@ -1,0 +1,61 @@
+{
+  "license": "NASA Public Domain (US); NASA identifiers subject to NASA usage guidelines",
+  "models": {
+    "emu": {
+      "sourcePage": "https://science.nasa.gov/3d-resources/extravehicular-mobility-unit/",
+      "sourceURL": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/Extravehicular%20Mobility%20Unit/Extravehicular%20Mobility%20Unit.glb",
+      "credit": "NASA / Michael D. Carbajal",
+      "originalBytes": 3448904,
+      "bytes": 2523344,
+      "originalTriangles": 343455,
+      "originalBounds": {
+        "min": [
+          -0.5701673030853271,
+          0.04778172096591171,
+          -0.48446573007198446
+        ],
+        "max": [
+          0.5647013187408447,
+          2.0505686688318074,
+          0.9289222394802188
+        ],
+        "size": [
+          1.1348686218261719,
+          2.0027869478658955,
+          1.4133879695522031
+        ]
+      },
+      "originalSHA256": "4dd79f1f8e02ab39bc15d87a7bbeda1f437e1103ab7661f7797340e0c114f372",
+      "sha256": "1eb61e2a78ab45301a0ab44c901299892d61b27530ec364e3120917f266a4839",
+      "draco": true
+    },
+    "iss": {
+      "sourcePage": "https://science.nasa.gov/3d-resources/international-space-station-iss-b/",
+      "sourceURL": "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/International%20Space%20Station%20(ISS)%20(B)/International%20Space%20Station%20(ISS)%20(B).glb",
+      "credit": "NASA",
+      "originalBytes": 476992,
+      "bytes": 477028,
+      "originalTriangles": 174440,
+      "originalBounds": {
+        "min": [
+          -11.129735946655273,
+          -4.168513774871826,
+          -22.86463165283203
+        ],
+        "max": [
+          3.28794527053833,
+          41.263973236083984,
+          22.679733276367188
+        ],
+        "size": [
+          14.417681217193604,
+          45.43248701095581,
+          45.54436492919922
+        ]
+      },
+      "originalSHA256": "2ba4427413b0dd89a33d2acaf962dea8a96a3b1d8dceda05cc7aad547ffd3d16",
+      "sha256": "fd7ad5d0522904b273579a61677f313b2f6a4f72ea49da59cb949e9dbce272dc",
+      "draco": true
+    }
+  }
+}
